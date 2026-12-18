@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huset | Virtuell rundvandring</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{color-scheme:dark;font:15px/1.5 system-ui,sans-serif;background:#18211e;color:#eef3eb}*{box-sizing:border-box}body{margin:0}header{padding:18px 22px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #3c4b43}h1{font-size:21px;margin:0;font-weight:650}small,.muted{color:#b4c2b9}main{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:calc(100vh - 85px)}aside{padding:17px;background:#23302a;border-right:1px solid #3c4b43}h2{font-size:12px;text-transform:uppercase;letter-spacing:.11em;color:#a8b8ac;margin:24px 0 8px}h2:first-child{margin-top:0}button,select,.file{font:inherit;color:inherit;background:#34443b;border:1px solid #607367;border-radius:8px;min-height:42px;padding:8px 11px;cursor:pointer}button:disabled,select:disabled{opacity:.42;cursor:default}button:hover:not(:disabled),.file:hover{background:#465b4d}button:focus-visible,select:focus-visible,.file:focus-within{outline:2px solid #b2d49b;outline-offset:2px}button.on{background:#a5c78b;color:#142012;border-color:#a5c78b;font-weight:650}.file{display:block;text-align:center;background:#a5c78b;color:#142012;font-weight:650;position:relative}.file input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}select{width:100%}.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.wide{width:100%;margin-top:7px}.check{display:flex;align-items:center;gap:9px;min-height:42px}input[type=checkbox]{width:19px;height:19px;accent-color:#a5c78b}#stage{position:relative;min-width:0;min-height:560px;height:calc(100vh - 85px);background:#d9e3e5;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}#empty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#20382c;text-align:center;padding:30px;background:linear-gradient(145deg,#dce8e7,#b3c5b2)}#empty div{max-width:380px}#empty h2{color:#20382c;font-size:26px;letter-spacing:0;text-transform:none}#status{min-height:42px;margin:8px 0;overflow-wrap:anywhere;font-size:13px;color:#c5d3c7}#badge{position:absolute;left:15px;top:15px;padding:6px 12px;border-radius:20px;background:#1a2924d9;color:#fff;pointer-events:none;font-size:13px}#walkpad{position:absolute;bottom:15px;right:15px;display:none;grid-template-columns:repeat(3,47px);gap:4px}#walkpad button{background:#1b2926cf;font-size:20px;padding:0;touch-action:none;user-select:none}#walkpad.show{display:grid}.hint{font-size:12px;color:#b4c2b9;margin:6px 0 0}#error{white-space:pre-wrap;color:#ffd2c9} @media(max-width:750px){main{grid-template-columns:1fr}#stage{height:60vh;min-height:360px;grid-row:1}aside{border-right:0;border-top:1px solid #3c4b43;display:grid;grid-template-columns:1fr 1fr;gap:14px}aside section{min-width:0}h2{margin-top:0}header{padding:12px 15px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><div><h1>Huset · interaktiv 3D-modell</h1><small>V18 &nbsp; / &nbsp; Virtuell rundvandring</small></div><small>Utforska huset och trädgården i 3D.</small></header>
+<main><aside>
+<section><h2>Modell</h2><label class="file">Öppna annan GLB-fil<input id="file" type="file" accept=".glb,model/gltf-binary" disabled></label><div id="status" role="status" aria-live="polite">Laddar 3D-motorn…</div><div id="error" role="alert"></div></section>
+<section><h2>Vyer</h2><div class="grid"><button id="overview" disabled>Hela tomten</button><button id="top" disabled>Ovanifrån</button><button id="house" disabled>Sjöfasad</button><button id="walk" disabled>Rundvandring</button></div><h2>Rum och kameror</h2><select id="rooms" aria-label="Välj rum" disabled><option value="">Välj ett rum</option></select><button id="tour" class="wide" disabled>Spela kameratur</button></section>
+<section><h2>Visa eller dölj</h2><label class="check"><input type="checkbox" id="roof" checked disabled>Tak och innertak</label><label class="check"><input type="checkbox" id="trees" checked disabled>Träd och kronor</label></section>
+<section><h2>Navigation</h2><p class="hint" id="hint">Rotera med vänster musknapp, zooma med scroll och flytta vyn med höger musknapp. På mobil: dra eller nyp med två fingrar.</p><p class="hint">Rundvandring: dra för att titta, W/A/S/D eller piltangenter för att gå. Q/E ändrar höjden. Ingen kollisionskontroll.</p><p class="hint">Webbmaterial och ljus är förenklade jämfört med Cycles i Blender. Webbmodellen hämtas från webbplatsen. Lokalt valda filer laddas inte upp.</p></section>
+</aside><section id="stage" aria-label="Interaktiv 3D-vy"><div id="empty"><div><h2>Utforska ditt hus</h2><p><span id="loadingText">Husmodellen laddas automatiskt. Därefter kan du gå mellan rummen, se tomten ovanifrån eller lyfta av taket.</span></p></div></div><div id="badge" hidden></div><div id="walkpad"><span></span><button data-key="w" aria-label="Framåt">↑</button><span></span><button data-key="a" aria-label="Vänster">←</button><button data-key="s" aria-label="Bakåt">↓</button><button data-key="d" aria-label="Höger">→</button></div></section></main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const stage=$('stage'), status=$('status'), err=$('error');
+try {
+ const THREE=await import('three');
+ const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7)); renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+ renderer.domElement.tabIndex=0; renderer.domElement.setAttribute('aria-label','3D-vy, använd mus eller tangentbord'); stage.prepend(renderer.domElement);
+ const scene=new THREE.Scene(); scene.background=new THREE.Color(0xc8dbe5);
+ const cam=new THREE.PerspectiveCamera(42,1,.035,900); cam.position.set(45,34,65);
+ scene.add(new THREE.HemisphereLight(0xfff9ed,0x758674,2.1));
+ const sun=new THREE.DirectionalLight(0xfff0d7,2.4);sun.position.set(-20,40,30);scene.add(sun);
+ const controls=new OrbitControls(cam,renderer.domElement); controls.enableDamping=true;controls.dampingFactor=.09;controls.minDistance=.2;controls.maxDistance=400;controls.maxPolarAngle=Math.PI*.499;
+ const clock=new THREE.Clock(); let root=null, cameras=[], roofs=[],trees=[], bounds=null, houseBounds=null, mode='orbit', timer=null, index=0, generation=0, drag=null;
+ const keys=new Set(); const euler=new THREE.Euler(0,0,0,'YXZ');
+ const norm=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const roofName=n=>['08takochskorstenar','22innertak','ceilingsurface','mainroof','carportroof'].some(k=>n.includes(k));
+ const treeName=n=>['v105tall','v105lovtrad','v105barrtrad','v105asp','bakgrundstrad','fjarrskog','sidoskog','stamochgrenar','v105krona','tall','lovtrad'].some(k=>n.includes(k));
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight; if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}new ResizeObserver(resize).observe(stage);resize();
+ function stopTour(){if(timer!==null){clearInterval(timer);timer=null;} $('tour').textContent='Spela kameratur';}
+ function setMode(next){mode=next;keys.clear();drag=null;controls.enabled=next==='orbit';$('walk').classList.toggle('on',next==='walk');$('walk').textContent=next==='walk'?'Avsluta vandring':'Rundvandring';$('walkpad').classList.toggle('show',next==='walk');}
+ function badge(s){$('badge').textContent=s;$('badge').hidden=!s;}
+ function orbitTo(target,pos,fov=42,label=''){setMode('orbit');cam.fov=fov;cam.updateProjectionMatrix();cam.position.copy(pos);controls.target.copy(target);cam.lookAt(target);controls.update();badge(label);}
+ function overview(){if(!bounds)return;stopTour();$('rooms').value='';let c=bounds.getCenter(new THREE.Vector3()),d=bounds.getSize(new THREE.Vector3());let r=Math.max(d.x,d.z,d.y);orbitTo(c,c.clone().add(new THREE.Vector3(r*.65,r*.72,r*.78)),42,'Hela fastigheten');}
+ function top(){if(!bounds)return;stopTour();$('rooms').value='';let c=bounds.getCenter(new THREE.Vector3()),d=bounds.getSize(new THREE.Vector3());let h=Math.max(d.z,d.x/Math.max(.4,cam.aspect))/(2*Math.tan(THREE.MathUtils.degToRad(42/2)))*1.12;orbitTo(c,c.clone().add(new THREE.Vector3(0,h,.001)),42,'Ovanifrån');}
+ function exterior(){stopTour();const ext=cameras.findIndex(x=>norm(x.label).includes('sjofasad'));if(ext>=0){room(ext,false);return;}let box=houseBounds&&!houseBounds.isEmpty()?houseBounds:bounds,c=box.getCenter(new THREE.Vector3());orbitTo(c,c.clone().add(new THREE.Vector3(11,5,21)),42,'Huset');}
+ function room(i,stop=true){if(stop)stopTour();const item=cameras[i];if(!item)return;root.updateMatrixWorld(true);const p=item.camera.getWorldPosition(new THREE.Vector3()),q=item.camera.getWorldQuaternion(new THREE.Quaternion());const f=new THREE.Vector3(0,0,-1).applyQuaternion(q);
+   // Preserve the vertical camera angle from Blender while adapting the aspect.
+   const sourceFov=item.camera.fov||42, sourceAspect=item.camera.aspect||16/9;
+   const hTan=Math.tan(THREE.MathUtils.degToRad(sourceFov/2))*sourceAspect;
+   const newFov=THREE.MathUtils.radToDeg(2*Math.atan(hTan/Math.max(cam.aspect,sourceAspect)));
+   orbitTo(p.clone().addScaledVector(f,2.5),p,Math.max(20,Math.min(65,newFov)),item.label);$('rooms').value=String(i);index=i;
+ }
+ function startWalk(){if(!root)return;stopTour();if(mode==='walk'){let f=new THREE.Vector3();cam.getWorldDirection(f);orbitTo(cam.position.clone().addScaledVector(f,2.5),cam.position.clone(),cam.fov,'Fri vy');return;}
+   if(!$('rooms').value&&cameras.length){let i=cameras.findIndex(x=>norm(x.label).includes('allrum'));room(i<0?0:i,false);}
+   setMode('walk');cam.fov=52;cam.updateProjectionMatrix();euler.setFromQuaternion(cam.quaternion);badge('Fri rundvandring');renderer.domElement.focus();
+ }
+ function play(){if(!cameras.length)return;if(timer!==null){stopTour();return;}index=0;room(index,false);$('tour').textContent='Stoppa kameratur';timer=setInterval(()=>{index++;if(index>=cameras.length){stopTour();return;}room(index,false);},4000);}
+ function disposeModel(obj){const mats=new Set(),geos=new Set(),tex=new Set();obj.traverse(o=>{if(o.isMesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)mats.add(m);}});for(const m of mats){for(const v of Object.values(m))if(v&&v.isTexture)tex.add(v);m.dispose();}for(const g of geos)g.dispose();for(const t of tex){t.dispose();if(t.source?.data?.close)t.source.data.close();}}
+ function setControls(){for(const id of ['overview','top','house','walk'])$(id).disabled=!root;$('rooms').disabled=!cameras.length;$('tour').disabled=!cameras.length;$('roof').disabled=!roofs.length;$('trees').disabled=!trees.length;}
+ $('file').disabled=false;
+ async function loadModel(name, getBuffer){
+   const token=++generation;err.textContent='';status.textContent='Laddar '+name+'…';stopTour();
+   try{const buffer=await getBuffer();if(token!==generation)return;const gltf=await new GLTFLoader().parseAsync(buffer,'');if(token!==generation){disposeModel(gltf.scene);return;}
+     if(root){scene.remove(root);disposeModel(root);}root=gltf.scene;scene.add(root);root.updateMatrixWorld(true);cameras=[];roofs=[];trees=[];let tris=0;let meshes=0;houseBounds=new THREE.Box3();
+     root.traverse(o=>{let n=norm(o.name);if(o.isCamera&&n.includes('husv12')){const label=(o.name||'Rum').replace(/^Hus[ _]*V12[ _-]*/i,'').replace(/_/g,' ');cameras.push({camera:o,label});}
+       if(o.isMesh){meshes++;tris+=Math.round((o.geometry.index?.count||o.geometry.attributes.position.count)/3);let all=n;for(let p=o.parent;p&&p!==root;p=p.parent)all+=norm(p.name);
+         if(roofName(all))roofs.push(o);if(treeName(all))trees.push(o);
+         if(/0[134568]yttervaggar|03yttervaggar|04allrum|mainroof|mainfloor/.test(all))houseBounds.expandByObject(o);
+       }});
+     const order=['allrum','vardagsrum','kok','allrummotsjon','sovrum1','sovrum2','sovrum3','sovrum4','sjofasad'];cameras.sort((a,b)=>{let ia=order.indexOf(norm(a.label)),ib=order.indexOf(norm(b.label));return (ia<0?100:ia)-(ib<0?100:ib);});
+     bounds=new THREE.Box3().setFromObject(root);if(bounds.isEmpty())throw new Error('Filen innehåller ingen synlig 3D-geometri.');
+     $('rooms').replaceChildren(new Option('Välj ett rum',''));cameras.forEach((v,i)=>$('rooms').append(new Option(v.label,String(i))));$('roof').checked=true;$('trees').checked=true;
+     $('empty').hidden=true;$('empty').style.display='none';setControls();overview();status.textContent=`${name} · ${(buffer.byteLength/1048576).toFixed(1)} MB · ${meshes} meshobjekt · ${cameras.length} kameror`;
+   }catch(error){if(token===generation){err.textContent='Kunde inte öppna modellen: '+error.message;status.textContent='Kontrollera att Hus_V18_webb.glb ligger bredvid index.html, eller öppna filen manuellt.'; $('loadingText').textContent='Modellen kunde inte laddas automatiskt. Välj GLB-filen i menyn.';}}
+ }
+ $('file').addEventListener('change',e=>{const file=e.target.files[0];if(file)loadModel(file.name,()=>file.arrayBuffer());e.target.value='';});
+ $('overview').onclick=overview;$('top').onclick=top;$('house').onclick=exterior;$('walk').onclick=startWalk;$('tour').onclick=play;
+ $('rooms').onchange=()=>{if($('rooms').value!=='')room(Number($('rooms').value));};$('roof').onchange=()=>roofs.forEach(o=>o.visible=$('roof').checked);$('trees').onchange=()=>trees.forEach(o=>o.visible=$('trees').checked);
+ const el=renderer.domElement;
+ el.addEventListener('pointerdown',e=>{if(mode!=='walk')return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};el.setPointerCapture(e.pointerId);el.focus();});
+ el.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId||mode!=='walk')return;euler.y-=(e.clientX-drag.x)*.003;euler.x=THREE.MathUtils.clamp(euler.x-(e.clientY-drag.y)*.003,-1.45,1.45);euler.z=0;cam.quaternion.setFromEuler(euler);drag.x=e.clientX;drag.y=e.clientY;});
+ for(const t of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,()=>drag=null);
+ const allowed=['w','a','s','d','q','e','shift','arrowup','arrowdown','arrowleft','arrowright'];
+ el.addEventListener('keydown',e=>{if(mode!=='walk')return;let k=e.key.toLowerCase();if(k==='escape'){startWalk();return;}if(allowed.includes(k)){e.preventDefault();keys.add(k);}});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());el.addEventListener('blur',()=>keys.clear());
+ for(const b of $('walkpad').querySelectorAll('button')){b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(b.dataset.key);});for(const t of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>keys.delete(b.dataset.key));}
+ function animate(){requestAnimationFrame(animate);const dt=Math.min(.05,clock.getDelta());if(mode==='orbit')controls.update();else{let f=new THREE.Vector3();cam.getWorldDirection(f);f.y=0;f.normalize();let r=new THREE.Vector3().crossVectors(f,new THREE.Vector3(0,1,0)).normalize();let v=new THREE.Vector3();if(keys.has('w')||keys.has('arrowup'))v.add(f);if(keys.has('s')||keys.has('arrowdown'))v.sub(f);if(keys.has('d')||keys.has('arrowright'))v.add(r);if(keys.has('a')||keys.has('arrowleft'))v.sub(r);if(keys.has('q'))v.y-=1;if(keys.has('e'))v.y+=1;if(v.lengthSq())cam.position.addScaledVector(v.normalize(),dt*(keys.has('shift')?4:1.55));}renderer.render(scene,cam);}animate();
+ if(location.protocol==='http:'||location.protocol==='https:'){
+   loadModel('Hus_V18_webb.glb',async()=>{const res=await fetch('./Hus_V18_webb.glb');if(!res.ok)throw new Error('HTTP '+res.status);return res.arrayBuffer();});
+ }else{status.textContent='Välj din GLB-fil för lokal förhandsvisning.';$('loadingText').textContent='Öppna GLB-filen manuellt när sidan körs lokalt.';}
+} catch(e){status.textContent='3D-motorn kunde inte starta.';err.textContent='Kontrollera internetanslutning och att WebGL är aktiverat i Edge eller Chrome. '+e.message;}
+</script></body></html>
